@@ -497,10 +497,13 @@
 
 
 /mob/living/silicon/robot/proc/SetEmagged(new_state)
+	var/was_emagged = emagged
 	emagged = new_state
 	model.rebuild_modules()
 	update_icons()
 	if(emagged)
+		if(!was_emagged)
+			playsound(src, 'sound/mobs/non-humanoids/cyborg/emagged_borg.wav', 100, FALSE)
 		throw_alert(ALERT_HACKED, /atom/movable/screen/alert/hacked)
 	else
 		clear_alert(ALERT_HACKED)
