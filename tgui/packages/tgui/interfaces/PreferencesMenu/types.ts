@@ -290,8 +290,13 @@ export type PreferencesMenuData = {
   antag_playtime_locks?: Record<
     string,
     {
-      total_remaining: number;
+      minimum_remaining: number;
       unlock_text: string;
+      requirements: {
+        experience_type: string;
+        required_playtime: number;
+        requirement_text?: string;
+      }[];
     }
   >;
   selected_antags: string[];

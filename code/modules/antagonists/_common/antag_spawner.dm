@@ -64,7 +64,7 @@
 /obj/item/antag_spawner/contract/proc/poll_for_student(mob/living/carbon/human/teacher, apprentice_school)
 	balloon_alert(teacher, LANG("obj.5ba716f9cd72e291", null))
 	polling = TRUE
-	var/mob/chosen_one = SSpolling.poll_ghosts_for_target(LANG("obj.28aefc239963cbc2", list(span_danger("[teacher]'s"), span_notice("[apprentice_school] apprentice"))), check_jobban = ROLE_WIZARD_MIDROUND, role = ROLE_WIZARD_MIDROUND, poll_time = 15 SECONDS, checked_target = src, alert_pic = /obj/item/clothing/head/wizard/red, jump_target = src, role_name_text = "wizard apprentice", chat_text_border_icon = /obj/item/clothing/head/wizard/red)
+	var/mob/chosen_one = SSpolling.poll_ghosts_for_target(LANG("obj.28aefc239963cbc2", list(span_danger("[teacher]'s"), span_notice("[apprentice_school] apprentice"))), check_jobban = ROLE_WIZARD_MIDROUND, role = ROLE_WIZARD_MIDROUND, poll_time = 15 SECONDS, checked_target = src, alert_pic = /obj/item/clothing/head/wizard/red, jump_target = src, role_name_text = "wizard apprentice", chat_text_border_icon = /obj/item/clothing/head/wizard/red, antag_playtime_role = ROLE_WIZARD_MIDROUND)
 	polling = FALSE
 	if(isnull(chosen_one))
 		to_chat(teacher, span_warning(LANG("obj.0196ebbd075b2e0d", null)))
@@ -108,6 +108,11 @@
 	icon_state = "nukietalkie"
 	/// The name of the special role given to the recruit
 	var/special_role_name = ROLE_OPERATIVE
+	/// Antagonist preference flag checked for playtime requirements. Concrete
+	/// reinforcement names such as overwatch or syndicate borgs are not registered
+	/// in GLOB.antag_playtime_requirements, so non-clown beacons use the base
+	/// midround flag; only the clown beacon overrides this.
+	var/antag_playtime_role = ROLE_OPERATIVE_MIDROUND
 	/// The applied outfit
 	var/datum/outfit/syndicate/outfit = /datum/outfit/syndicate/reinforcement
 	/// The antag datum applied
@@ -140,7 +145,7 @@
 		return
 
 	to_chat(user, span_notice(LANG("obj.74fad6c7e04fc96b", list(src))))
-	var/mob/chosen_one = SSpolling.poll_ghost_candidates("Do you want to play as a reinforcement [special_role_name]?", check_jobban = ROLE_OPERATIVE_MIDROUND, role = ROLE_OPERATIVE_MIDROUND, poll_time = 15 SECONDS, ignore_category = POLL_IGNORE_SYNDICATE, alert_pic = src, role_name_text = special_role_name, amount_to_pick = 1, antag_playtime_role = special_role_name)
+	var/mob/chosen_one = SSpolling.poll_ghost_candidates("Do you want to play as a reinforcement [special_role_name]?", check_jobban = ROLE_OPERATIVE_MIDROUND, role = ROLE_OPERATIVE_MIDROUND, poll_time = 15 SECONDS, ignore_category = POLL_IGNORE_SYNDICATE, alert_pic = src, role_name_text = special_role_name, amount_to_pick = 1, antag_playtime_role = antag_playtime_role)
 	if(chosen_one)
 		if(QDELETED(src) || !check_usability(user))
 			return
@@ -194,6 +199,7 @@
 	name = "clown operative beacon"
 	desc = "A single-use beacon designed to quickly launch reinforcement clown operatives into the field."
 	special_role_name = ROLE_CLOWN_OPERATIVE
+	antag_playtime_role = ROLE_CLOWN_OPERATIVE
 	outfit = /datum/outfit/syndicate/clownop/no_crystals
 	antag_datum = /datum/antagonist/nukeop/reinforcement/clownop
 	pod_style = /datum/pod_style/clown

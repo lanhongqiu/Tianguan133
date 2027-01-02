@@ -96,7 +96,7 @@ GLOBAL_LIST_INIT(non_ruleset_antagonists, list(
 
 	return antag_days_left
 
-/// Returns serialized antag keys mapped to their total remaining playtime and unlock tooltip.
+/// Returns serialized antag keys mapped to their unlock tooltip and per-requirement details.
 /// Only roles with configured playtime requirements and an active lock are included.
 /datum/preference_middleware/antags/proc/get_antag_playtime_locks()
 	var/list/locks = list()
@@ -109,12 +109,11 @@ GLOBAL_LIST_INIT(non_ruleset_antagonists, list(
 		var/list/missing_requirements = preferences.parent.get_missing_antag_playtime_requirements(antag_flag)
 		if (!missing_requirements?.len)
 			continue
-		var/total_remaining = 0
-		for (var/list/requirement as anything in missing_requirements)
-			total_remaining += requirement["required_playtime"]
+		var/minimum_remaining = get_antag_playtime_minimum_remaining(missing_requirements)
 		locks[serialize_antag_name(antag_flag)] = list(
-			"total_remaining" = total_remaining,
-			"unlock_text" = get_antag_playtime_unlock_text(total_remaining, missing_requirements),
+			"minimum_remaining" = minimum_remaining,
+			"unlock_text" = get_antag_playtime_unlock_text(minimum_remaining, missing_requirements),
+			"requirements" = missing_requirements,
 		)
 
 	return locks

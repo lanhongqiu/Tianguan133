@@ -316,6 +316,9 @@
 /// Enables non-head jobs time restrictions.
 /datum/config_entry/flag/use_exp_restrictions_other
 
+/// Enables antagonist preference and candidate playtime restrictions.
+/datum/config_entry/flag/use_exp_restrictions_antags
+
 /datum/config_entry/flag/use_exp_restrictions_admin_bypass
 
 /datum/config_entry/flag/use_low_living_hour_intern

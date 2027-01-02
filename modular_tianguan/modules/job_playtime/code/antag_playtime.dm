@@ -7,7 +7,7 @@
 // - EXP_TYPE_LIVING for total tracked playtime.
 //
 // A role unlocks once every condition is met. Entries are only enforced while
-// experience tracking and the database are active; see
+// USE_EXP_RESTRICTIONS_ANTAGS, experience tracking and the database are active; see
 // /client/proc/get_missing_antag_playtime_requirements().
 //
 // Midround, latejoin and other preference variants of a restricted role share
@@ -23,18 +23,18 @@
 GLOBAL_LIST_INIT(antag_playtime_requirements, list(
 	// Traitor and its preference variants: latejoin Syndicate Infiltrator and
 	// midround Syndicate Sleeper Agent (also used by Storyteller sleeper events).
-	ROLE_TRAITOR = list(list(EXP_TYPE_LIVING, 30 * 60)),
-	ROLE_SYNDICATE_INFILTRATOR = list(list(EXP_TYPE_LIVING, 30 * 60)),
-	ROLE_SLEEPER_AGENT = list(list(EXP_TYPE_LIVING, 30 * 60)),
+	ROLE_TRAITOR = list(list(EXP_TYPE_LIVING, 10 * 60)),
+	ROLE_SYNDICATE_INFILTRATOR = list(list(EXP_TYPE_LIVING, 10 * 60)),
+	ROLE_SLEEPER_AGENT = list(list(EXP_TYPE_LIVING, 10 * 60)),
 
 	// Acolyte / Heretic and Cultist share the same requirements.
 	ROLE_HERETIC = list(
-		list(JOB_CHAPLAIN, 20 * 60),
-		list(EXP_TYPE_SECURITY, 25 * 60),
+		list(JOB_CHAPLAIN, 10 * 60),
+		list(EXP_TYPE_SECURITY, 20 * 60),
 	),
 	ROLE_CULTIST = list(
-		list(JOB_CHAPLAIN, 20 * 60),
-		list(EXP_TYPE_SECURITY, 25 * 60),
+		list(JOB_CHAPLAIN, 10 * 60),
+		list(EXP_TYPE_SECURITY, 20 * 60),
 	),
 
 	// Blood Brother.
@@ -70,11 +70,11 @@ GLOBAL_LIST_INIT(antag_playtime_requirements, list(
 
 	// Head Revolutionary and its latejoin Provocateur variant.
 	ROLE_REV_HEAD = list(
-		list(JOB_CAPTAIN, 15 * 60),
+		list(EXP_TYPE_COMMAND, 15 * 60),
 		list(EXP_TYPE_SECURITY, 15 * 60),
 	),
 	ROLE_PROVOCATEUR = list(
-		list(JOB_CAPTAIN, 15 * 60),
+		list(EXP_TYPE_COMMAND, 15 * 60),
 		list(EXP_TYPE_SECURITY, 15 * 60),
 	),
 
@@ -136,10 +136,10 @@ GLOBAL_LIST_INIT(antag_playtime_requirements, list(
 		list(EXP_TYPE_SECURITY, 5 * 60),
 	),
 
-	// Solo midround roles that use the same requirement as Traitor.
-	ROLE_OBSESSED = list(list(EXP_TYPE_LIVING, 30 * 60)),
-	ROLE_NIGHTMARE = list(list(EXP_TYPE_LIVING, 30 * 60)),
-	ROLE_PARADOX_CLONE = list(list(EXP_TYPE_LIVING, 30 * 60)),
+	// Solo midround roles with a moderate general-playtime requirement.
+	ROLE_OBSESSED = list(list(EXP_TYPE_LIVING, 15 * 60)),
+	ROLE_NIGHTMARE = list(list(EXP_TYPE_LIVING, 15 * 60)),
+	ROLE_PARADOX_CLONE = list(list(EXP_TYPE_LIVING, 15 * 60)),
 
 	// Voidwalker.
 	ROLE_VOIDWALKER = list(
@@ -165,13 +165,13 @@ GLOBAL_LIST_INIT(antag_playtime_requirements, list(
 		list(EXP_TYPE_SECURITY, 30 * 60),
 		list(EXP_TYPE_ENGINEERING, 15 * 60),
 		list(EXP_TYPE_MEDICAL, 15 * 60),
-		list(JOB_CAPTAIN, 10 * 60),
+		list(EXP_TYPE_COMMAND, 10 * 60),
 	),
 	ROLE_WIZARD_MIDROUND = list(
 		list(EXP_TYPE_SECURITY, 30 * 60),
 		list(EXP_TYPE_ENGINEERING, 15 * 60),
 		list(EXP_TYPE_MEDICAL, 15 * 60),
-		list(JOB_CAPTAIN, 10 * 60),
+		list(EXP_TYPE_COMMAND, 10 * 60),
 	),
 ))
 
@@ -197,12 +197,22 @@ GLOBAL_LIST_INIT(antag_playtime_requirements, list(
 		))
 	return missing
 
-/// Returns the combined remaining minutes for every unmet requirement.
-/proc/get_antag_playtime_total_remaining_from_exp(list/exp_map, antag_role)
-	var/total_remaining = 0
-	for(var/list/requirement as anything in get_missing_antag_playtime_requirements_from_exp(exp_map, antag_role))
-		total_remaining += requirement["required_playtime"]
-	return total_remaining
+/// Returns the minimum additional minutes needed to satisfy every unmet requirement.
+/// Living playtime accrues alongside job/department requirements, so it is not
+/// additive with them; all other configured requirements are disjoint.
+/proc/get_antag_playtime_minimum_remaining(list/missing_requirements)
+	var/living_remaining = 0
+	var/other_remaining = 0
+	for(var/list/requirement as anything in missing_requirements)
+		if(requirement["experience_type"] == EXP_TYPE_LIVING)
+			living_remaining += requirement["required_playtime"]
+		else
+			other_remaining += requirement["required_playtime"]
+	return max(living_remaining, other_remaining)
+
+/// Pure helper used by tests and callers that already have an experience map.
+/proc/get_antag_playtime_minimum_remaining_from_exp(list/exp_map, antag_role)
+	return get_antag_playtime_minimum_remaining(get_missing_antag_playtime_requirements_from_exp(exp_map, antag_role))
 
 /// Returns the localized job/department names of all unmet requirements.
 /proc/get_antag_playtime_unlock_type_text(list/missing_requirements)
@@ -211,23 +221,28 @@ GLOBAL_LIST_INIT(antag_playtime_requirements, list(
 		requirement_names += get_playtime_requirement_type_label(requirement["experience_type"])
 	return jointext(requirement_names, LANG("manual.antag_playtime_unlock_separator", null))
 
-/// Returns the localized unlock tooltip for a combined remaining playtime and its requirements.
-/proc/get_antag_playtime_unlock_text(total_remaining, list/missing_requirements)
-	if(total_remaining <= 0 || !length(missing_requirements))
+/// Returns the localized unlock tooltip for the minimum remaining playtime and its requirements.
+/proc/get_antag_playtime_unlock_text(minimum_remaining, list/missing_requirements)
+	if(minimum_remaining <= 0 || !length(missing_requirements))
 		return null
-	return LANG("manual.antag_playtime_unlock_total", list(ceil(total_remaining / 60), get_antag_playtime_unlock_type_text(missing_requirements)))
+	return LANG("manual.antag_playtime_unlock_total", list(ceil(minimum_remaining / 60), get_antag_playtime_unlock_type_text(missing_requirements)))
 
 /// Pure helper used by tests and callers that already have an experience map.
 /proc/is_antag_playtime_eligible_from_exp(list/exp_map, antag_role)
 	return !length(get_missing_antag_playtime_requirements_from_exp(exp_map, antag_role))
 
+/// Whether antagonist playtime restrictions are enabled by configuration.
+/// Database availability and bypass checks are handled by the client proc.
+/proc/is_antag_playtime_enabled()
+	return CONFIG_GET(flag/use_exp_restrictions_antags) && CONFIG_GET(flag/use_exp_tracking)
+
 /// Returns an antagonist's unmet playtime requirements for this client.
-/// Locks are disabled when tracking or the database is unavailable, matching
-/// job playtime behavior, and honor the admin bypass and DB exemption flags.
+/// Locks are disabled when antagonist restrictions, tracking, or the database
+/// are unavailable, and honor the admin bypass and DB exemption flags.
 /client/proc/get_missing_antag_playtime_requirements(antag_role)
 	if(!length(get_antag_playtime_requirements(antag_role)))
 		return list()
-	if(!CONFIG_GET(flag/use_exp_tracking))
+	if(!is_antag_playtime_enabled())
 		return list()
 	if(!SSdbcore.Connect())
 		return list()

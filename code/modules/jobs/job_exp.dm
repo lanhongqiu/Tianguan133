@@ -4,7 +4,9 @@ GLOBAL_PROTECT(exp_to_update)
 /// Whether this job's configured playtime requirement(s) are currently enforced.
 /datum/job/proc/is_xp_locked()
 	if(length(playtime_requirements))
-		return CONFIG_GET(flag/use_exp_restrictions_heads) || CONFIG_GET(flag/use_exp_restrictions_other)
+		if(job_flags & JOB_HEAD_OF_STAFF)
+			return CONFIG_GET(flag/use_exp_restrictions_heads)
+		return CONFIG_GET(flag/use_exp_restrictions_other)
 	if(!exp_requirements)
 		return FALSE
 	if(exp_required_type_department && CONFIG_GET(flag/use_exp_restrictions_heads))

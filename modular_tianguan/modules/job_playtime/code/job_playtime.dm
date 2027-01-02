@@ -11,12 +11,12 @@
 
 /datum/job/captain
 	playtime_requirements = list(
-		list(JOB_CHIEF_ENGINEER, 10 * 60),
-		list(JOB_RESEARCH_DIRECTOR, 10 * 60),
-		list(JOB_HEAD_OF_SECURITY, 15 * 60),
-		list(JOB_QUARTERMASTER, 5 * 60),
-		list(JOB_CHIEF_MEDICAL_OFFICER, 10 * 60),
-		list(JOB_AI, 5 * 60),
+		list(EXP_TYPE_ENGINEERING, 10 * 60),
+		list(EXP_TYPE_SCIENCE, 10 * 60),
+		list(EXP_TYPE_SECURITY, 10 * 60),
+		list(EXP_TYPE_SUPPLY, 5 * 60),
+		list(EXP_TYPE_MEDICAL, 10 * 60),
+		list(EXP_TYPE_COMMAND, 5 * 60),
 	)
 
 /datum/job/head_of_security
@@ -63,8 +63,8 @@
 
 /datum/job/ai
 	playtime_requirements = list(
-		list(JOB_CYBORG, 30 * 60),
-		list(JOB_RESEARCH_DIRECTOR, 15 * 60),
+		list(JOB_CYBORG, 10 * 60),
+		list(JOB_RESEARCH_DIRECTOR, 5 * 60),
 	)
 
 /datum/job/security_medic
@@ -75,12 +75,12 @@
 
 /datum/job/security_officer
 	playtime_requirements = list(
-		list(EXP_TYPE_LIVING, 30 * 60),
+		list(EXP_TYPE_LIVING, 15 * 60),
 	)
 
 /datum/job/corrections_officer
 	playtime_requirements = list(
-		list(EXP_TYPE_LIVING, 30 * 60),
+		list(EXP_TYPE_LIVING, 15 * 60),
 	)
 
 /datum/job/detective

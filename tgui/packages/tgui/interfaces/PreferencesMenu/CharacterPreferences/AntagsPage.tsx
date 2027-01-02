@@ -6,6 +6,7 @@ import {
   Button,
   Divider,
   Flex,
+  Icon,
   Section,
   Stack,
   Tooltip,
@@ -124,6 +125,8 @@ function AntagSelection(props: AntagSelectionProps) {
           const playtimeLock = data.antag_playtime_locks?.[antagonist.key];
           const isPlaytimeLocked = !!playtimeLock;
           const isSelected = predictedState.has(antagonist.key);
+          const isVisiblyLocked =
+            isPlaytimeLocked && !isBanned && daysLeft <= 0;
 
           return (
             <Flex.Item
@@ -136,6 +139,8 @@ function AntagSelection(props: AntagSelectionProps) {
                       ? 'on'
                       : 'off'
                 }`,
+                isVisiblyLocked &&
+                  `${className}__antagonist--playtime-locked`,
               ])}
               key={antagonist.key}
             >
@@ -161,6 +166,18 @@ function AntagSelection(props: AntagSelectionProps) {
                             {playtimeLock && (
                               <>
                                 <div>{playtimeLock.unlock_text}</div>
+                                {playtimeLock.requirements.map(
+                                  (requirement, index) => (
+                                    <div
+                                      key={`${antagonist.key}-requirement-${index}`}
+                                    >
+                                      {requirement.requirement_text ||
+                                        `${Math.ceil(
+                                          requirement.required_playtime / 60,
+                                        )}h as ${requirement.experience_type}`}
+                                    </div>
+                                  ),
+                                )}
                                 <Divider />
                               </>
                             )}
@@ -203,6 +220,12 @@ function AntagSelection(props: AntagSelectionProps) {
                       />
 
                       {isBanned && <Box className="antagonist-banned-slash" />}
+
+                      {isVisiblyLocked && (
+                        <Box className="antagonist-playtime-lock-badge">
+                          <Icon name="lock" />
+                        </Box>
+                      )}
 
                       {daysLeft > 0 && (
                         <Box className="antagonist-days-left">
